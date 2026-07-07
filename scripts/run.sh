@@ -1,0 +1,1 @@
+python train.py --config_file config/UrbanElementsReID_train.yml

@@ -1,0 +1,13 @@
+__pycache__
+tb_log
+.vscode
+
+models/
+Urban2026/
+jx_vit_base_p16_224-80ecf9dd.pth
+ICIP_UrbAM-ReID/
+UAM_Unified/
+vit_large_patch16_224_augreg_in21k.pth
+best_model_train_log.txt
+ideas.txt
+top-repo/

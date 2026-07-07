@@ -1,0 +1,79 @@
+MODEL:
+  PRETRAIN_CHOICE: "imagenet"
+  #PRETRAIN_PATH: "../../.cache/torch/hub/checkpoints" # root of pretrain path
+  PRETRAIN_PATH: "./"
+  IF_LABELSMOOTH: "on"
+  IF_WITH_CENTER: "no"
+  NAME: "part_attention_vit"
+  NO_MARGIN: True
+  DEVICE_ID: ('0')
+  SOFT_LABEL: True # re-enabled: all_posvid NaN bug fixed in softmax_loss.py + myloss.py
+  # Phase 8: ViT-Large + augreg IN21k weights (see model/make_model.py imagenet_path_name)
+  TRANSFORMER_TYPE: "vit_large_patch16_224_TransReID"
+  STRIDE_SIZE: [16, 16]
+
+INPUT:
+  # Phase 8: 320x192 (192=12×16, fully patch-divisible; 204 floors to same 12 patches but wastes 12px)
+  SIZE_TRAIN: [320, 192]
+  SIZE_TEST: [320, 192]
+  REA:
+    ENABLED: False # Random Erasing confirmed -1.5 mAP in 2025 — keep off
+  PIXEL_MEAN: [0.5, 0.5, 0.5]
+  PIXEL_STD: [0.5, 0.5, 0.5]
+  LGT:
+    DO_LGT: False # Grayscale hurts color discriminability — disabled (Task 2.1)
+    PROB: 0.5
+  CJ:
+    ENABLED: True # Color Jitter — proven +mAP in 2025 3rd-place (Task 2.1)
+    PROB: 0.5
+    BRIGHTNESS: 0.15
+    CONTRAST: 0.15
+    SATURATION: 0.1
+    HUE: 0.1
+  RPT:
+    ENABLED: True # Random Patch — proven +mAP in 2025 3rd-place (Task 2.1)
+    PROB: 0.5
+
+DATASETS:
+  TRAIN: ('UrbanElementsReID',)
+  TEST: ('UrbanElementsReID',)
+  #ROOT_DIR: ('../../data') # root of datasets
+  ROOT_DIR: "./Urban2026"
+
+DATALOADER:
+  SAMPLER: "softmax_triplet"
+  NUM_INSTANCE: 4
+  NUM_WORKERS: 8
+
+SOLVER:
+  # Phase 8b: AdamW with proper L2 regularization; WD=0.01 prevents memorization on 14k images
+  # LR halved from 4e-5 to 2e-5 per work plan §8.5 debug recommendation.
+  # MAX_EPOCHS=30: Kaggle showed ep8 was peak under zero-WD; with real WD peak should shift to ep15-25.
+  OPTIMIZER_NAME: "AdamW"
+  MAX_EPOCHS: 40
+  BASE_LR: 0.00002
+  IMS_PER_BATCH: 32
+  WARMUP_METHOD: "linear"
+  WARMUP_EPOCHS: 4
+  WARMUP_FACTOR: 0.01
+  LR_MIN_FACTOR: 0.02
+  LARGE_FC_LR: False
+  CHECKPOINT_PERIOD: 1 # Save every epoch — pick best val mAP checkpoint (Task 2.4)
+  LOG_PERIOD: 60
+  EVAL_PERIOD: 1
+  WEIGHT_DECAY: 0.01 # was 1e-10 (zero) — AdamW L2 regularization; prevents memorization
+  WEIGHT_DECAY_BIAS: 0.0 # biases excluded from WD per standard ViT practice
+  BIAS_LR_FACTOR: 2
+  SEED: 1234
+
+TEST:
+  EVAL: True
+  IMS_PER_BATCH: 32
+  RE_RANKING: False
+  WEIGHT: ""
+  NECK_FEAT: "before"
+  FEAT_NORM: True
+
+LOG_ROOT: "models/" # root of log file
+TB_LOG_ROOT: "./tb_log/"
+LOG_NAME: "./model"
